@@ -51,14 +51,14 @@ const read = () => { const r = film.getBoundingClientRect(); target = clamp(-r.t
 function captions(p) { for (const c of caps) { const v = p >= c.a && p <= c.b; if (c.v !== v) { c.v = v; c.e.classList.toggle('on', v); c.e.inert = !v; } } root.classList.toggle('late', p > .97); }
 range.addEventListener('input', () => { touched = true; wake(); });
 function frame(now) {
-  raf = 0; const dt = Math.min(.1, (now - last) / 1000 || .016); last = now; read();
+  raf = 0; const gap = (now - last) / 1000 || .016, dt = Math.min(.1, gap); last = now; read();
   place = still.matches ? target : place + (target - place) * (1 - Math.exp(-dt * 7)); if (Math.abs(target - place) < .0002) place = target;
   captions(place); $('#bar').style.transform = `scaleX(${place})`;
   if (F) {
     if (!start) start = now; const s = (now - start) / 1000; sx += (mx - sx) * .05; sy += (my - sy) * .05;
     F.draw(place, still.matches ? 3 : s, still.matches ? 1 : clamp(s / 3.4), touched && place > .84 ? 1 - range.value / 100 : null, still.matches ? [0, 0] : [sx, sy]);
-    // if a phone struggles, lower the sharpness instead of dropping frames
-    if (s > 4 && document.hasFocus()) { slow = slow * .95 + dt * .05; if (slow > .034 && q > .5) { q -= .17; F.setQuality(q); slow = .016; } }
+    // if a phone struggles, lower the sharpness instead of dropping frames (a gap over .25 s means the browser is resting the page)
+    if (s > 4 && gap < .25 && document.hasFocus()) { slow = slow * .95 + dt * .05; if (slow > .034 && q > .5) { q -= .17; F.setQuality(q); slow = .016; } }
   }
   if (on && !document.hidden && (!still.matches || place !== target)) wake();
 }
@@ -73,7 +73,7 @@ words(); wake();
     if (!document.createElement('canvas').getContext('webgl2')) throw new Error('no WebGL2');
     const { createFilm } = await import('./film.js');
     F = await createFilm(canvas, { mobile: innerWidth < 860, onload: k => { $('#pct').textContent = Math.round(clamp(k) * 100) + '%'; } });
-    F.draw(target, 0, still.matches ? 1 : 0); root.classList.add('ready'); wake();
+    q = F.quality; F.draw(target, 0, still.matches ? 1 : 0); root.classList.add('ready'); wake();
   } catch (e) { console.warn('3D film not available:', e.message); root.classList.add('flat', 'ready'); }
 })();
 const h=document.querySelector("header"),c=document.querySelector(".concept");const f=()=>h.classList.toggle("stuck",scrollY>c.offsetHeight);addEventListener("scroll",f,{passive:true});f();
