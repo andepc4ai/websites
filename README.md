@@ -6,6 +6,7 @@ Demo websites for shops around PJR Enclave, Hyderabad. One folder per shop, plai
 |---|---|---|
 | Elegant Queens Beauty Care | `elegant-queens/` | Ready to show |
 | Sriya Boutique | `sriya-boutique/` | Ready to show |
+| Manikanta Car Care | `manikanta-car-care/` | Ready to show |
 
 ## Run it
 
@@ -48,3 +49,20 @@ Everything the boutique may change is in `sriya-boutique/js/content.js`.
 7. Remove the concept line (`data-t="concept"`) and the `noindex` tag in `index.html`.
 
 The silk, embroidery and blouse are drawn live in the browser (WebGL2). There are no photos or licensed images.
+
+## Manikanta Car Care: before it becomes the real site
+
+The website's text and prices are in `manikanta-car-care/js/content.js`. The app (`app.html`) reads `data/manikanta-data.xlsx`.
+
+1. Get the real prices. Change them in `content.js` and in the `Services` sheet, then set `pricesConfirmed` to `true`.
+2. Confirm the services, the hours (9 am to 8 pm) and that 94909 01931 is on WhatsApp.
+3. Confirm the wash card offer, or remove it.
+4. Add 6 to 8 of the shop's own photos to `PHOTOS` in `content.js`. The gallery then appears.
+5. Get agreement to use the quote from a Google review. Review counts were read on 24 December 2026.
+6. Have a Telugu reader check the Telugu text.
+7. Move the data to a private online database with a real login. **Never put real customers' names, numbers or vehicle numbers in this repository: it is public.** The demo PIN (1234) protects nothing, and changes made in the demo are saved only in that browser.
+8. Remove the concept line (`data-t="concept"`) and the `noindex` tags.
+
+The car is "Hot Hatchback" by vinish.dev, CC BY 4.0, recoloured, mirrored to right-hand drive and compressed. The credit in the footer must stay. Fonts are Teko, Instrument Sans and Baloo Tammudu 2, under the SIL Open Font License.
+
+`js/film.js` is built from `src/`: `npm i three@0.188 esbuild`, then `npx esbuild src/film.js --bundle --minify --format=esm --outfile=js/film.js`.
