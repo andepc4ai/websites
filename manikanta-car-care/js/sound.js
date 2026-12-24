@@ -8,7 +8,7 @@ export function createSound(base = 'sound/') {
   const to = (param, v, s = .12) => param.setTargetAtTime(v, ctx.currentTime, s);
   function build() {
     ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.gain.value = 0;
-    const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -14; lim.ratio.value = 5; const out = ctx.createGain(); out.gain.value = 1.9; master.connect(lim).connect(out).connect(ctx.destination);
+    const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -14; lim.ratio.value = 5; const out = ctx.createGain(); out.gain.value = 1.4; master.connect(lim).connect(out).connect(ctx.destination);
     dry = ctx.createGain(); dry.connect(master);
     // the garage: a short, dark echo worked out here
     const n = ctx.sampleRate * 1.5 | 0, ir = ctx.createBuffer(2, n, ctx.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let y = 0; for (let i = 0; i < n; i++) { const k = i / n; y += (Math.random() * 2 - 1 - y) * (.55 - .4 * k); d[i] = y * Math.pow(1 - k, 3.2); } }
