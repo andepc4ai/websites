@@ -7,6 +7,7 @@ Demo websites for shops around PJR Enclave, Hyderabad. One folder per shop, plai
 | Elegant Queens Beauty Care | `elegant-queens/` | Ready to show |
 | Sriya Boutique | `sriya-boutique/` | Ready to show |
 | Manikanta Car Care | `manikanta-car-care/` | Ready to show |
+| SYS Foam Car Wash | `sys-foam-car-wash/` | Ready to show |
 
 ## Run it
 
@@ -68,3 +69,16 @@ The car is "Hot Hatchback" by vinish.dev, CC BY 4.0, recoloured, mirrored to rig
 Sound starts only when the visitor taps "Start the engine" or "Sound". The engine is a real recording: "Car Starting and Accelerating" by jackthemurray, Freesound 433584, CC0. Water, foam, switch and whoosh use CC0 recordings from OpenGameArt (npm `game-sound-effects`) and Wyzowl (npm `@fastmotion/sfx`), mixed with computed sound. The vacuum is computed.
 
 `js/film.js` is built from `src/`: `npm i three@0.188 esbuild`, then `npx esbuild src/film.js --bundle --minify --format=esm --outfile=js/film.js`.
+
+## SYS Foam Car Wash: before it becomes the real site
+
+Same engine as Manikanta Car Care, with its own film set (`src/world.js`), colours, words and data. Text and prices are in `sys-foam-car-wash/js/content.js`; the app reads `data/sys-data.xlsx`.
+
+1. Get the real prices for `content.js` and the `Services` sheet, then set `pricesConfirmed` to `true`.
+2. Confirm the hours (Google shows 9 am to 12 midnight), and that 95503 22786 is on WhatsApp.
+3. Confirm that the lift underbody wash and the waterless wash at home are still offered. They come from Google reviews, some of them old.
+4. The signboard, colours and logo in the film are our own design based on the shed in the Google photos. Replace them with the shop's real board and logo.
+5. Get agreement to use the quote from a Google review. Counts were read on 24 December 2026.
+6. Have a Telugu reader check the Telugu text, add the shop's own photos to `PHOTOS`, and confirm or remove the wash card offer.
+7. Move the data to a private database with a real login. Never put real customer details in this public repository.
+8. Remove the concept line and the `noindex` tags. The car model credit in the footer must stay.

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SYS Foam Car Wash, Chanda Nagar (concept)</title>
+<meta name="description" content="Concept website for SYS Foam Car Wash: foam, underbody and interior wash in Chanda Nagar, Hyderabad, open till midnight.">
+<!-- Remove this line only when the shop approves the site and it goes live. -->
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#06142e">
+<meta property="og:title" content="SYS Foam Car Wash (concept)"><meta property="og:description" content="Open till midnight. Washed from below too."><meta property="og:image" content="https://andepc4ai.github.io/websites/sys-foam-car-wash/after.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='11' fill='%230b4fb8'/%3E%3Cpath d='M9 31c0-6 3-8 7-9 4-7 7-8 13-8s8 3 10 8c2 1 3 4 3 9H9Z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/rubik-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<a class="skip" href="#prices">Skip to prices</a>
+<p class="concept" data-t="concept">Concept by Anudeep for SYS Foam Car Wash to review. Not the official website.</p>
+<header>
+  <a class="brand" href="#film"><b>SYS</b><span>Foam Car Wash</span></a>
+  <nav aria-label="Main"><a href="#prices" data-t="prices">Prices</a><a href="#how" data-t="how">How it works</a><a href="#visit" data-t="visit">Visit</a></nav>
+  <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en" aria-pressed="true">English</button><button type="button" data-lang="te" lang="te" aria-pressed="false">తెలుగు</button></div>
+  <a class="btn glass small" href="app.html" data-t="login">Log in</a>
+</header>
+<main>
+<section id="film">
+  <div class="stage">
+    <div class="flatpic" aria-hidden="true"></div>
+    <canvas id="car" role="img" aria-label="A muddy red hatchback arrives at night, goes up on the lift, is covered in foam, rinsed and cleaned inside, and leaves shining"></canvas>
+    <div class="load"><span data-t="loading">Bringing the car in</span> <b id="pct">0%</b></div>
+    <div class="cap hero on" data-a="-1" data-b=".085"><h1 data-t="h1">Open till midnight.</h1><p data-t="lead">Bring it after work. SYS Foam Car Wash in Chanda Nagar lifts your car up and washes it from below too.</p><div class="acts"><button type="button" class="btn" id="engine" data-t="start">Start the engine</button><a class="btn glass" href="#prices" data-t="seePrices">See prices</a></div><p class="hint" data-t="scroll">Scroll to wash it</p></div>
+    <div class="cap" data-a=".115" data-b=".225"><h2 data-t="c1h">All that road has to go somewhere.</h2><p data-t="c1p"></p></div>
+    <div class="cap" data-a=".28" data-b=".395"><h2 data-t="c2h">Inside, it is no better.</h2><p data-t="c2p"></p></div>
+    <div class="cap" data-a=".42" data-b=".54"><h2 data-t="c3h">So we lift it.</h2><p data-t="c3p"></p></div>
+    <div class="cap" data-a=".56" data-b=".685"><h2 data-t="c4h">Water takes the rest.</h2><p data-t="c4p"></p></div>
+    <div class="cap" data-a=".705" data-b=".797"><h2 data-t="c5h">Then the inside.</h2><p data-t="c5p"></p></div>
+    <div class="cap last" data-a=".835" data-b="2"><h2 data-t="c6h">Drive home clean.</h2><p data-t="turn"></p>
+      <label class="cmp"><span><i data-t="dirty">Before</i><b data-t="drag">Drag to compare</b><i data-t="clean">After</i></span><input id="compare" type="range" min="0" max="100" value="100" aria-label="Compare before and after"></label>
+      <div class="acts"><a class="btn" href="app.html#book" data-t="book">Book a slot</a><a class="btn glass" href="#prices" data-t="seePrices">See prices</a></div></div>
+    <button type="button" id="snd" class="btn glass small" aria-pressed="false" hidden><i aria-hidden="true"></i><span></span></button>
+    <div id="cur" aria-hidden="true"><span></span></div>
+    <div id="bar"></div>
+  </div>
+</section>
+
+<section id="how">
+  <div id="phone"><iframe title="Live demo of the customer app" loading="lazy"></iframe></div>
+  <div><h2 data-t="hH">Go have dinner. Watch your car from there.</h2><p data-t="hP"></p>
+    <dl><div><dt data-t="s1"></dt><dd data-t="s1p"></dd></div><div><dt data-t="s2"></dt><dd data-t="s2p"></dd></div><div><dt data-t="s3"></dt><dd data-t="s3p"></dd></div><div><dt data-t="s4"></dt><dd data-t="s4p"></dd></div></dl>
+    <div class="acts"><a class="btn" href="app.html" data-t="openApp">Open the app</a><a class="plain" href="app.html?as=owner" data-t="owner">Shop owner? Log in here</a></div></div>
+</section>
+
+<section id="prices">
+  <div class="top"><h2 data-t="pH">The price you see is the price you pay</h2><p data-t="pP"></p></div>
+  <div class="deal">
+    <div><fieldset id="sizes" class="seg" aria-label="Vehicle size"></fieldset><div id="work"></div></div>
+    <aside><p id="sumNone" data-t="none">Choose the work you want.</p><div id="sum" aria-live="polite"><span data-t="total">Total</span><strong id="sumPrice"></strong><p id="sumTime"></p><a class="btn" id="bookThis" href="app.html#book" data-t="bookThis">Book this</a></div><p class="sample" data-t="sample">Sample prices. The shop will confirm the real rates.</p></aside>
+  </div>
+</section>
+
+<section id="gallery" hidden><h2 data-t="gal">From our shed</h2><div id="shots"></div></section>
+
+<section id="reviews">
+  <figure><blockquote data-t="rQ">“Wash is very perfect and they treat like their own car.”</blockquote><figcaption data-t="rBy">Raja Sekhar, on Google</figcaption></figure>
+  <div><p data-t="rP"></p>
+    <ul class="bars" aria-hidden="true"><li style="--v:143"><b>5</b><i></i><span>143</span></li><li style="--v:25"><b>4</b><i></i><span>25</span></li><li style="--v:10"><b>3</b><i></i><span>10</span></li><li style="--v:3"><b>2</b><i></i><span>3</span></li><li style="--v:12"><b>1</b><i></i><span>12</span></li></ul>
+    <a class="btn glass" href="https://maps.google.com/maps?cid=9948103850465187660" target="_blank" rel="noopener" data-t="photos">See real photos on Google</a></div>
+</section>
+
+<section id="visit">
+  <div><h2 data-t="vH">Near Hanuman Temple, Citizens Colony</h2><p id="open" role="status"></p><div class="acts"><a class="btn" data-wa href="https://wa.me/919550322786" target="_blank" rel="noopener" data-t="wa">WhatsApp us</a><a class="btn glass" href="tel:+919550322786">095503 22786</a></div></div>
+  <address><p data-t="vA"></p><a href="https://maps.google.com/maps?cid=9948103850465187660" target="_blank" rel="noopener" data-t="dir">Get directions</a><p data-t="vT"></p><p data-t="vQ"></p></address>
+</section>
+</main>
+<footer><p data-t="concept"></p><p data-t="credit"></p></footer>
+<script type="module" src="js/site.js"></script>
+</body>
+</html>

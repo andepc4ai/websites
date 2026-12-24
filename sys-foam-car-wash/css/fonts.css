@@ -1,0 +1,3 @@
+@font-face{font-family:Rubik;src:url(../fonts/rubik-latin-wght-normal.woff2) format("woff2");font-weight:300 900;font-display:swap}
+@font-face{font-family:Tammudu;src:url(../fonts/baloo-tammudu-2-telugu-500-normal.woff2) format("woff2");font-weight:400 500;font-display:swap;unicode-range:U+0951-0952,U+0964-0965,U+0C00-0C7F,U+200C-200D,U+25CC}
+@font-face{font-family:Tammudu;src:url(../fonts/baloo-tammudu-2-telugu-700-normal.woff2) format("woff2");font-weight:600 700;font-display:swap;unicode-range:U+0951-0952,U+0964-0965,U+0C00-0C7F,U+200C-200D,U+25CC}
