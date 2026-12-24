@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { U, patch } from './surface.js';
+import { U, patch, hand, HAND } from './surface.js';
 import { envMap, yardLight, studioLight, buildYard, buildStudio, particles, rnd } from './world.js';
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
@@ -107,11 +107,12 @@ export async function createFilm(canvas, { base = '', mobile, onload }) {
     jet: particles(mobile ? 500 : 1300, { size: .05, color: 0xdff3ff, soft: 1.4, path: `float l=fract(s.x+t*2.6); vec3 A=vec3(-2.7,1.5,v.x+.35); vec3 B=vec3(mix(-.92,.3,s.y*s.y),mix(.2,1.48,s.y),v.x+(s.z-.5)*.34); float h=.62; if(l<h){ p=mix(A,B,l/h); a=.55; z=.55; } else { float m=(l-h)/(1.-h); p=B+vec3(-(.2+s.w)*m*1.1,(s.z*.9-.1)*m-1.5*m*m,(s.w-.5)*m*1.3); a=.6*(1.-m); z=.5+m*.7; }` }),
     mist: particles(mobile ? 40 : 90, { size: 1.0, color: 0xcfe6f4, soft: 1.7, path: `float l=fract(s.x+t*.4); p=vec3(-1.+(s.y-.7)*1.4-l*.5,.2+s.z*.9+l*.35,v.x+(s.w-.5)*1.4); a=sin(l*3.14)*.13; z=.5+l;` }),
     cool: particles(110, { size: .05, color: 0x9fdcff, soft: 1.6, path: `float l=fract(s.x+t*.35); float r=floor(s.y*4.)/3.-.5; p=vec3(r*1.15+sin(l*6.+s.w*6.)*.05,.98+sin(l*5.+s.z*6.)*.04-l*.08,.36-l*1.3); a=sin(l*3.14)*.32; z=.35+l*.8;`, blending: THREE.AdditiveBlending }),
+    spray: particles(mobile ? 160 : 360, { size: .045, color: 0xe2f4ff, soft: 1.3, path: `float l=fract(s.x+t*2.4); vec3 o=normalize(vec3(v.x,max(.15,v.y-.55),v.z*.12)); vec3 d=normalize(vec3(s.y,s.z,s.w)*2.-1.); d=normalize(d+o*1.05); p=v.xyz+d*l*(.16+.5*s.y); p.y-=l*l*.35; a=(1.-l)*.75; z=.45+l*.9;` }),
     glow: particles(2, { size: 1.7, color: 0xeaf3ff, soft: 3, path: `p=vec3((position.x>.0?1.:-1.)*.72,.66,1.98); a=.8;`, blending: THREE.AdditiveBlending }),
   };
   const flare = new THREE.Sprite(new THREE.SpriteMaterial({ blending: THREE.AdditiveBlending, depthWrite: false, fog: false, color: 0xffb066, map: (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), l = x.createRadialGradient(128, 128, 0, 128, 128, 128); [[0, 'rgba(255,244,220,1)'], [.07, 'rgba(255,214,150,.9)'], [.2, 'rgba(255,160,80,.33)'], [.5, 'rgba(255,120,50,.09)'], [1, 'rgba(255,110,40,0)']].forEach(q => l.addColorStop(...q)); x.fillStyle = l; x.fillRect(0, 0, 256, 256); return new THREE.CanvasTexture(c); })() })); flare.position.set(-26, 8.2, -55); flare.scale.setScalar(38); yard.add(flare);
   P.glow.geometry.attributes.position.setX(0, 1); P.glow.geometry.attributes.position.setX(1, -1);
-  scene.add(P.trail, P.haze, P.snow, P.jet, P.mist); rig.add(P.smell, P.motes, P.cool, P.glow);
+  scene.add(P.trail, P.haze, P.snow, P.jet, P.mist, P.spray); rig.add(P.smell, P.motes, P.cool, P.glow);
   Object.values(P).forEach(p => { p.renderOrder = 5; });
 
   /* ---- size and framing ---- */
@@ -121,18 +122,33 @@ export async function createFilm(canvas, { base = '', mobile, onload }) {
   const eye = new THREE.Vector3(), aim = new THREE.Vector3(), a3 = new THREE.Vector3();
   const show = (p, k) => { p.visible = k > .003; p.material.uniforms.k.value = k; };
 
-  let prep = false;
+  let prep = false, chapter = 0;
+  /* ---- the visitor's own hands: wash by moving over the car, turn it in the studio ---- */
+  const live = { engine: 0, kick: 0, turn: 0, spray: 0 }, ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), hit = new THREE.Vector3(), was = new THREE.Vector3(), skin = []; let had = false;
+  car.traverse(o => { if (o.isMesh && !inner.test(o.material.name)) skin.push(o); });
+  const wipe = (v, r) => { const [X, Y, Z] = HAND.n, g = HAND.size.map((s, i) => s / HAND.n[i]), c = [v.x, v.y, v.z].map((q, i) => (q - HAND.min[i]) / g[i] - .5), e = g.map(q => r / q), d = hand.image.data; const lo = c.map((q, i) => Math.max(1, Math.ceil(q - e[i]))), hi = c.map((q, i) => Math.min(HAND.n[i] - 2, Math.floor(q + e[i])));
+    for (let z = lo[2]; z <= hi[2]; z++) for (let y = lo[1]; y <= hi[1]; y++) for (let x = lo[0]; x <= hi[0]; x++) { const q = Math.hypot((x - c[0]) / e[0], (y - c[1]) / e[1], (z - c[2]) / e[2]); if (q < 1) { const i = (z * Y + y) * X + x, a = 255 * Math.min(1, (1 - q) * 1.9); if (a > d[i]) d[i] = a; } } };
   const api = {
+    live,
+    /* x, y from -1 to 1 on the picture. Returns true when the water lands on the car. */
+    wash(x, y, r = .17) {
+      ray.setFromCamera(ndc.set(x, y), camera); const h = ray.intersectObjects(skin, false)[0]; if (!h) { had = false; return false; }
+      P.spray.material.uniforms.v.value.set(h.point.x, h.point.y, h.point.z, 0); hit.copy(h.point); rig.worldToLocal(hit);
+      const far = had ? hit.distanceTo(was) : 9, n = far < .9 ? Math.min(8, Math.ceil(far / .07)) : 1; for (let i = 1; i <= n; i++) wipe(a3.lerpVectors(was, hit, n === 1 ? 1 : i / n), r);
+      was.copy(hit); had = true; hand.needsUpdate = true; return true;
+    },
+    lift() { had = false; },
     renderer, resize, info: () => renderer.info.render,
     setQuality(q) { quality = q; resize(); },
     /* p: place in the film 0..1, t: seconds, drive: 0..1 arrival, compare: null or 0..1 */
     draw(p, t, drive = 1, compare = null, sway = [0, 0], raw = null) {
       const inYard = p < .4025, wash = p >= .4025 && p < .6925, inside2 = p >= .6925 && p < .8025, final = p >= .8025, small = W < 860;
+      const ch = inYard ? 1 : wash ? 2 : inside2 ? 3 : 4; if (ch !== chapter) { chapter = ch; hand.image.data.fill(0); hand.needsUpdate = true; had = false; }
       // place
       yard.visible = inYard; studio.visible = !inYard; sun.visible = inYard; scene.fog = inYard ? fog : null; shade.material.opacity = inYard ? .75 : .0;
       const on = final ? step(.8025, .835, p) : inside2 ? .8 : .42; // the LED ceiling comes up for the reveal
       scene.environment = inYard ? envs.yard : envs.studio; scene.environmentIntensity = inYard ? .95 : lerp(.14, .9, on);
-      studio.userData.led.color.setScalar(lerp(.05, 1.15, on)); studio.userData.sign.color.setScalar(lerp(.25, 1.1, on)); key.intensity = inYard ? 1.1 : lerp(.55, .9, on); key.color.set(inYard ? 0xffd9b0 : wash ? 0xbfdcff : 0xffffff); key.position.set(inYard ? 6 : 1, inYard ? 3 : 5, inYard ? 7 : 2);
+      studio.userData.led.color.setScalar(lerp(.05, 1.15, on)); studio.userData.sign.color.setScalar(lerp(.25, 1.1, on)); key.intensity = inYard ? 1.1 : lerp(.55, .9, on); key.color.set(inYard ? 0xffd9b0 : wash ? 0xbfdcff : 0xffffff); key.position.set(inYard ? 6 : 1 + sway[0] * 5, inYard ? 3 : 5, inYard ? 7 : 2 + sway[1] * 2);
       scene.background = null; renderer.setClearColor(inYard ? 0x6b4326 : 0x050506);
       // dirt, foam, water
       U.uTime.value = t; U.uDirt.value = final ? (compare === null ? 0 : 1) : inside2 ? 0 : 1;
@@ -142,10 +158,10 @@ export async function createFilm(canvas, { base = '', mobile, onload }) {
       const tidy = inside2 ? step(.705, .785, p) : final ? 1 : 0; U.uIn.value = 1 - tidy;
       // arrival
       const e = 1 - Math.pow(1 - drive, 3), z = inYard ? lerp(-17, 0, e) : 0, speed = Math.pow(1 - drive, 2);
-      rig.position.z = z; rig.position.y = inYard ? Math.sin(t * 31) * .006 * speed : 0; rig.rotation.x = -Math.sin(clamp((drive - .72) / .28) * Math.PI) * .012;
+      rig.position.z = z; rig.position.y = inYard ? Math.sin(t * 31) * .006 * speed : 0; rig.rotation.y = mirror.rotation.y = final ? live.turn : 0; if (inYard || final) rig.position.y += (Math.sin(t * 71) * .0011 + Math.sin(t * 43) * .0007) * live.engine; rig.rotation.z = inYard || final ? Math.sin(t * 24) * .009 * live.kick + Math.sin(t * 58) * .0006 * live.engine : 0; rig.rotation.x = -Math.sin(clamp((drive - .72) / .28) * Math.PI) * .012;
       wheels.forEach(o => { o.rotation.x = z / .325 * (o.userData.s ??= Math.abs(o.rotation.y) > 2 ? -1 : 1); });
       rig.updateMatrixWorld(true); U.uInv.value.copy(rig.matrixWorld).invert();
-            lamps.forEach(([m, k]) => { m.emissiveIntensity = final ? k * step(.83, .85, p) * (compare !== null ? .3 : 1) : 0; });
+            lamps.forEach(([m, k]) => { m.emissiveIntensity = final ? k * step(.83, .85, p) * (compare !== null ? .3 : 1) : inYard ? k * .4 * live.engine : 0; });
       // cabin
       const cab = inYard ? step(.22, .28, p) : inside2 ? 1 : final ? .4 : 0; cabin.intensity = cab * lerp(.7, 2.6, tidy); { const g = [...mats.values()].find(m => m.name === 'Glass'); g.visible = !inside2; } cabin.color.set(tidy > .5 ? 0xf3f8ff : 0xffd7a0);
       mess.visible = tidy < .999 && (inYard || inside2); vac.visible = inside2 && tidy > .01 && tidy < .97;
@@ -156,11 +172,11 @@ export async function createFilm(canvas, { base = '', mobile, onload }) {
       }
       // particles
       for (const o of Object.values(P)) o.material.uniforms.t.value = t;
-      P.trail.material.uniforms.v.value.set(z, speed, 0, 0); show(P.trail, inYard ? clamp(speed * 2.2 + .32) * (1 - step(.2, .26, p)) : 0);
+      P.trail.material.uniforms.v.value.set(z, speed, 0, 0); show(P.trail, inYard ? clamp(speed * 2.2 + .32 + live.kick) * (1 - step(.2, .26, p)) : 0);
       show(P.haze, inYard ? 1 - step(.24, .29, p) * .7 : 0); show(P.smell, inYard ? step(.27, .31, p) : inside2 ? 1 - step(.70, .74, p) : 0); show(P.motes, inYard ? step(.26, .3, p) : inside2 ? 1 - tidy * .9 : 0);
       show(P.snow, wash ? step(.41, .425, p) * (1 - step(.52, .55, p)) : 0);
       const jet = wash ? step(.553, .565, p) * (1 - step(.675, .688, p)) : 0; P.jet.material.uniforms.v.value.x = P.mist.material.uniforms.v.value.x = U.uWipe.value; show(P.jet, jet); show(P.mist, jet);
-      show(P.cool, inside2 ? step(.745, .775, p) : 0); show(P.glow, final && compare === null ? step(.83, .85, p) * .8 : 0);
+      show(P.cool, inside2 ? step(.745, .775, p) : 0); show(P.glow, final && compare === null ? step(.83, .85, p) * .8 : inYard ? live.engine * .35 * (1 - step(.2, .25, p)) : 0); show(P.spray, live.spray);
       // camera
       let i = 0; while (i < SHOTS.length - 2 && p >= SHOTS[i + 1][0]) i++;
       let A = SHOTS[i], B = SHOTS[i + 1]; const k = B[4] ? 0 : step(A[0], B[0], p);

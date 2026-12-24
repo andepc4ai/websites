@@ -1,3 +1,4 @@
+import { createSound } from './sound.js';
 import { SHOP, PHOTOS, SERVICES, SIZES, T, pricesConfirmed } from './content.js';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const root = document.documentElement, still = matchMedia('(prefers-reduced-motion: reduce)'), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -12,7 +13,7 @@ function words() {
   $$('.lang button').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === lang));
   $$('[data-wa]').forEach(a => { a.href = `https://wa.me/${SHOP.whatsapp}?text=${encodeURIComponent(t('msg'))}`; });
   $$('.sample').forEach(e => { e.hidden = pricesConfirmed; });
-  sizes(); list(); openNow();
+  sizes(); list(); openNow(); controls();
 }
 $$('.lang button').forEach(b => b.addEventListener('click', () => { lang = b.dataset.lang; try { localStorage.setItem('mk-lang', lang); } catch {} words(); }));
 
@@ -54,26 +55,63 @@ function frame(now) {
   raf = 0; const gap = (now - last) / 1000 || .016, dt = Math.min(.1, gap); last = now; read();
   place = still.matches ? target : place + (target - place) * (1 - Math.exp(-dt * 7)); if (Math.abs(target - place) < .0002) place = target;
   captions(place); $('#bar').style.transform = `scaleX(${place})`;
+  let moving = false;
   if (F) {
+    moving = hands(now, dt);
     if (!start) start = now; const s = (now - start) / 1000; sx += (mx - sx) * .05; sy += (my - sy) * .05;
-    F.draw(place, still.matches ? 3 : s, still.matches ? 1 : clamp(s / 3.4), touched && place > .84 ? 1 - range.value / 100 : null, still.matches ? [0, 0] : [sx, sy]);
+    F.draw(place, still.matches ? 3 : s, still.matches ? 1 : clamp(s / 3.4), touched && place > .84 && range.value < 100 ? range.value / 100 : null, still.matches ? [0, 0] : [sx, sy]);
     // if a phone struggles, lower the sharpness instead of dropping frames (a gap over .25 s means the browser is resting the page)
     if (s > 4 && gap < .25 && document.hasFocus()) { slow = slow * .95 + dt * .05; if (slow > .034 && q > .5) { q -= .17; F.setQuality(q); slow = .016; } }
   }
-  if (on && !document.hidden && (!still.matches || place !== target)) wake();
+  if (on && !document.hidden && (!still.matches || place !== target || moving)) wake();
 }
 function wake() { if (!raf) raf = requestAnimationFrame(frame); }
-new IntersectionObserver(([e]) => { on = e.isIntersecting; if (on) wake(); }).observe(film);
-addEventListener('scroll', () => { if (on) wake(); }, { passive: true }); document.addEventListener('visibilitychange', wake);
+new IntersectionObserver(([e]) => { on = e.isIntersecting; sound.rest(!on); if (on) wake(); }).observe(film);
+addEventListener('scroll', () => { if (on) wake(); }, { passive: true }); document.addEventListener('visibilitychange', () => { sound.rest(document.hidden || !on); wake(); });
 let w0 = innerWidth; addEventListener('resize', () => { if (innerWidth !== w0 || innerWidth > 860) { w0 = innerWidth; F?.resize(); } wake(); });
 if (matchMedia('(hover:hover)').matches) addEventListener('pointermove', e => { mx = e.clientX / innerWidth * 2 - 1; my = 1 - e.clientY / innerHeight * 2; });
+
+/* ---------- sound, washing by hand, turning the car ---------- */
+const stage = $('.stage'), cur = $('#cur'), snd = $('#snd'), engineBtn = $('#engine'), sound = createSound(), hover = matchMedia('(hover:hover) and (pointer:fine)').matches;
+let engine = false, kick = 0, rumble = 0, spray = 0, turn = 0, spin = 0, held = false, fresh = 0, washedOnce = false, turnedOnce = false, revved = false, px = 0, py = 0;
+function controls() { snd.hidden = false; snd.setAttribute('aria-pressed', sound.on); $('span', snd).textContent = t(sound.on ? 'sndOn' : 'sndOff'); engineBtn.textContent = t(engine ? 'rev' : 'start'); }
+async function setSound(v) { try { await sound.set(v); } catch (e) { console.warn('Sound not available:', e.message); } controls(); wake(); }
+async function startEngine() {
+  if (!engine) { engineBtn.disabled = true; await setSound(true); engineBtn.disabled = false; sound.ignite(); navigator.vibrate?.([50, 60, 50, 60, 320]); setTimeout(() => { engine = true; kick = 1; controls(); wake(); }, sound.on ? 720 : 0); }
+  else { if (!sound.on) await setSound(true); sound.rev(); kick = .8; navigator.vibrate?.(220); }
+  wake();
+}
+engineBtn.addEventListener('click', startEngine);
+snd.addEventListener('click', () => { const v = !sound.on; if (v && !engine && place < .2) startEngine(); else { if (v) engine = true; setSound(v); } });
+const mode = () => place < .235 || (place > .425 && place < .685) ? 'wash' : place > .85 ? 'turn' : '';
+const point = e => { const r = canvas.getBoundingClientRect(); px = (e.clientX - r.left) / r.width * 2 - 1; py = 1 - (e.clientY - r.top) / r.height * 2; cur.style.transform = `translate(${e.clientX - r.left}px,${e.clientY - r.top}px)`; };
+let lx = 0;
+stage.addEventListener('pointermove', e => {
+  const busy = e.target.closest('a,button,label'); stage.classList.toggle('aim', hover && e.pointerType === 'mouse' && !busy && !!F); if (busy && !held) return; point(e);
+  if (held && mode() === 'turn') { const d = (e.clientX - lx) / Math.max(420, innerWidth) * 5.2; turn += d; spin = d * 60; turnedOnce = true; } lx = e.clientX;
+  if (e.pointerType === 'mouse' || held) fresh = performance.now(); wake();
+});
+stage.addEventListener('pointerdown', e => { if (e.target.closest('a,button,label')) return; held = true; lx = e.clientX; spin = 0; point(e); fresh = performance.now(); cur.classList.add('held'); wake(); });
+const drop = () => { held = false; cur.classList.remove('held'); F?.lift(); }; addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
+stage.addEventListener('pointerleave', () => { stage.classList.remove('aim'); if (!held) fresh = 0; });
+function hands(now, dt) { // called for every frame, before drawing
+  const m = mode(), want = m === 'wash' && (now - fresh < 160 || (held && now - fresh < 4000)); let wet = false;
+  if (want) wet = F.wash(px, py, innerWidth < 860 ? .21 : .17); if (wet && !washedOnce) washedOnce = true;
+  spray += ((wet ? 1 : 0) - spray) * (1 - Math.exp(-dt * (wet ? 22 : 7))); if (spray < .004) spray = 0;
+  if (!held) { turn += spin * dt; spin *= Math.exp(-dt * 2.6); if (Math.abs(spin) < .002) spin = 0; } if (place < .8) turn = spin = 0;
+  if (place > .845 && !revved && engine) { revved = true; if (sound.rev()) kick = .7; } if (place < .8) revved = false;
+  kick *= Math.exp(-dt * 2.4); if (kick < .004) kick = 0; rumble += ((engine && !still.matches ? 1 : 0) - rumble) * (1 - Math.exp(-dt * 6));
+  Object.assign(F.live, { engine: rumble, kick: still.matches ? 0 : kick, turn, spray });
+  if (cur.dataset.m !== m) cur.dataset.m = m; cur.classList.toggle('wet', spray > .3); const label = m === 'wash' && !washedOnce ? t('curWash') : m === 'turn' && !turnedOnce ? t('curTurn') : ''; if (cur.firstChild.textContent !== label) cur.firstChild.textContent = label;
+  sound.update(place, dt, spray, engine); return spray || spin || held || kick;
+}
 words(); wake();
 (async () => {
   try {
     if (!document.createElement('canvas').getContext('webgl2')) throw new Error('no WebGL2');
     const { createFilm } = await import('./film.js');
     F = await createFilm(canvas, { mobile: innerWidth < 860, onload: k => { $('#pct').textContent = Math.round(clamp(k) * 100) + '%'; } });
-    q = F.quality; F.draw(target, 0, still.matches ? 1 : 0); root.classList.add('ready'); wake();
+    q = F.quality; F.draw(target, 0, still.matches ? 1 : 0); root.classList.add('ready'); wake(); if (!navigator.connection?.saveData) setTimeout(sound.prefetch, 1200);
   } catch (e) { console.warn('3D film not available:', e.message); root.classList.add('flat', 'ready'); }
 })();
 const h=document.querySelector("header"),c=document.querySelector(".concept");const f=()=>h.classList.toggle("stuck",scrollY>c.offsetHeight);addEventListener("scroll",f,{passive:true});f();

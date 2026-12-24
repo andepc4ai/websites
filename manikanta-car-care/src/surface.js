@@ -5,18 +5,23 @@ import { Matrix4, Data3DTexture, RedFormat, LinearFilter, RepeatWrapping } from 
 const S = 64, cells = new Uint8Array(S * S * S);
 for (let z = 0, i = 0; z < S; z++) for (let y = 0; y < S; y++) for (let x = 0; x < S; x++, i++) { let h = Math.imul(Math.imul(x, 1597334673) ^ Math.imul(y, 3812015801) ^ Math.imul(z, 2798796415), 1597334673); h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13; cells[i] = h >>> 24; }
 const grain = new Data3DTexture(cells, S, S, S); grain.format = RedFormat; grain.minFilter = grain.magFilter = LinearFilter; grain.wrapS = grain.wrapT = grain.wrapR = RepeatWrapping; grain.unpackAlignment = 1; grain.needsUpdate = true;
+// Where the visitor has washed by hand: a coarse 3D map around the car, in metres.
+export const HAND = { n: [48, 36, 100], min: [-1.05, -.05, -2.25], size: [2.1, 1.7, 4.5] };
+export const hand = new Data3DTexture(new Uint8Array(48 * 36 * 100), 48, 36, 100); hand.format = RedFormat; hand.minFilter = hand.magFilter = LinearFilter; hand.unpackAlignment = 1; hand.needsUpdate = true;
 export const U = {
+  uHand: { value: hand },
   uGrain: { value: grain },
   uInv: { value: new Matrix4() }, uTime: { value: 0 },
   uDirt: { value: 1 }, uWipe: { value: 3 }, uFoam: { value: 0 }, uWet: { value: 0 }, uIn: { value: 1 },
 };
 const NOISE = `
-uniform highp sampler3D uGrain; uniform float uTime,uDirt,uWipe,uFoam,uWet,uIn; varying vec3 vCar;
+uniform highp sampler3D uGrain,uHand; uniform float uTime,uDirt,uWipe,uFoam,uWet,uIn; varying vec3 vCar;
 float n3(vec3 p){ vec3 i=floor(p),f=p-i; f=f*f*(3.-2.*f); return textureLod(uGrain,(i+f+.5)/64.,0.).r; }
 float fbm(vec3 p){ return n3(p)*.55+n3(p*2.13+7.)*.3+n3(p*4.7+3.)*.15; }
 const mat3 TURN=mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6);
 float lather(vec3 p){ p=TURN*p; return n3(p*13.)*.056+n3(p.yzx*31.+5.)*.021+n3(p.zxy*78.+9.)*.006; }
-float washed(vec3 p,float n){ return smoothstep(-.10,.10,p.z-uWipe+(n-.5)*.42); }`;
+float byHand(vec3 p){ return textureLod(uHand,(p-vec3(-1.05,-.05,-2.25))/vec3(2.1,1.7,4.5),0.).r; }
+float washed(vec3 p,float n){ return max(smoothstep(-.10,.10,p.z-uWipe+(n-.5)*.42),smoothstep(.2,.55,byHand(p)*(.72+.56*n))); }`;
 
 export function patch(mat, kind) { // kind: 'out' | 'glass' | 'in'
   mat.onBeforeCompile = s => {
@@ -44,7 +49,7 @@ export function patch(mat, kind) { // kind: 'out' | 'glass' | 'in'
         float jag=(n3(P*26.)-.5)*.07;
         bird=uDirt*(1.-cl)*(1.-min(1.,smoothstep(.035,.05,length(b1*vec2(1.,.55))+jag)*smoothstep(.028,.04,length(b2*vec2(.6,1.))+jag)*smoothstep(.03,.045,length(b3)+jag))); } }
         foam=smoothstep(.06,.42,uFoam*2.1-(1.5-P.y)*.55+(N-.5)*.9)*(1.-cl);
-        wet=max(cl*step(.01,uWet),uWet*.6)*uWet;
+        wet=max(max(cl*step(.01,uWet),uWet*.6)*uWet,byHand(P)*.95);
       `}
       vec3 mud=mix(vec3(.47,.345,.22),vec3(.25,.17,.10),clamp(F*1.3-.2,0.,1.))*(.85+.3*G);
       diffuseColor.rgb=mix(diffuseColor.rgb,mud,dust);

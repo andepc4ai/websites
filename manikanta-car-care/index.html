@@ -27,15 +27,17 @@
     <div class="flatpic" aria-hidden="true"></div>
     <canvas id="car" role="img" aria-label="A dusty blue hatchback drives in, is covered in foam, rinsed and cleaned inside, and leaves shining"></canvas>
     <div class="load"><span data-t="loading">Bringing the car in</span> <b id="pct">0%</b></div>
-    <div class="cap hero on" data-a="-1" data-b=".085"><h1 data-t="h1">Bring it in like this.</h1><p data-t="lead">Manikanta Car Care on PJR Enclave Road washes, details, coats and services all brands of cars and bikes.</p><div class="acts"><a class="btn" href="#prices" data-t="seePrices">See prices</a><a class="btn glass" href="app.html" data-t="track">Track my car</a></div><p class="hint" data-t="scroll">Scroll to wash it</p></div>
+    <div class="cap hero on" data-a="-1" data-b=".085"><h1 data-t="h1">Bring it in like this.</h1><p data-t="lead">Manikanta Car Care on PJR Enclave Road washes, details, coats and services all brands of cars and bikes.</p><div class="acts"><button type="button" class="btn" id="engine" data-t="start">Start the engine</button><a class="btn glass" href="#prices" data-t="seePrices">See prices</a></div><p class="hint" data-t="scroll">Scroll to wash it</p></div>
     <div class="cap" data-a=".115" data-b=".225"><h2 data-t="c1h">Weeks of road, on one car.</h2><p data-t="c1p"></p></div>
     <div class="cap" data-a=".28" data-b=".395"><h2 data-t="c2h">And nobody talks about the inside.</h2><p data-t="c2p"></p></div>
     <div class="cap" data-a=".42" data-b=".54"><h2 data-t="c3h">Foam goes on first.</h2><p data-t="c3p"></p></div>
     <div class="cap" data-a=".56" data-b=".685"><h2 data-t="c4h">Then water takes it away.</h2><p data-t="c4p"></p></div>
     <div class="cap" data-a=".705" data-b=".797"><h2 data-t="c5h">Every seat. Every corner.</h2><p data-t="c5p"></p></div>
-    <div class="cap last" data-a=".835" data-b="2"><h2 data-t="c6h">Drive it out like this.</h2>
+    <div class="cap last" data-a=".835" data-b="2"><h2 data-t="c6h">Drive it out like this.</h2><p data-t="turn"></p>
       <label class="cmp"><span><i data-t="dirty">Before</i><b data-t="drag">Drag to compare</b><i data-t="clean">After</i></span><input id="compare" type="range" min="0" max="100" value="100" aria-label="Compare before and after"></label>
       <div class="acts"><a class="btn" href="app.html#book" data-t="book">Book a slot</a><a class="btn glass" href="#prices" data-t="seePrices">See prices</a></div></div>
+    <button type="button" id="snd" class="btn glass small" aria-pressed="false" hidden><i aria-hidden="true"></i><span></span></button>
+    <div id="cur" aria-hidden="true"><span></span></div>
     <div id="bar"></div>
   </div>
 </section>

@@ -65,4 +65,6 @@ The website's text and prices are in `manikanta-car-care/js/content.js`. The app
 
 The car is "Hot Hatchback" by vinish.dev, CC BY 4.0, recoloured, mirrored to right-hand drive and compressed. The credit in the footer must stay. Fonts are Teko, Instrument Sans and Baloo Tammudu 2, under the SIL Open Font License.
 
+Sound starts only when the visitor taps "Start the engine" or "Sound". The engine is a real recording: "Car Starting and Accelerating" by jackthemurray, Freesound 433584, CC0. Water, foam, switch and whoosh use CC0 recordings from OpenGameArt (npm `game-sound-effects`) and Wyzowl (npm `@fastmotion/sfx`), mixed with computed sound. The vacuum is computed.
+
 `js/film.js` is built from `src/`: `npm i three@0.188 esbuild`, then `npx esbuild src/film.js --bundle --minify --format=esm --outfile=js/film.js`.
