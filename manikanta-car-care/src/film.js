@@ -26,6 +26,7 @@ const SHOTS = [
 ];
 export async function createFilm(canvas, { base = '', mobile, onload }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.debug.checkShaderErrors = false; // checking makes the page wait for the graphics card
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(35, 1, .04, 120);
   const envs = { yard: envMap(renderer, yardLight), studio: envMap(renderer, studioLight) };
@@ -39,7 +40,7 @@ export async function createFilm(canvas, { base = '', mobile, onload }) {
   const plate = () => { const c = document.createElement('canvas'); c.width = 512; c.height = 110; const x = c.getContext('2d'); x.fillStyle = '#f4f3ee'; x.fillRect(0, 0, 512, 110); x.strokeStyle = '#111'; x.lineWidth = 5; x.strokeRect(5, 5, 502, 100); x.fillStyle = '#1d3f9b'; x.fillRect(12, 60, 40, 36); x.fillStyle = '#fff'; x.font = '700 17px sans-serif'; x.textAlign = 'center'; x.fillText('IND', 32, 84); x.fillStyle = '#111'; x.font = '600 88px Teko, sans-serif'; x.fillText('TS 00 MK 0000', 282, 85); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
 
   /* ---- the car ---- */
-  const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(base + 'model/car.glb', e => onload?.(e.loaded / (e.total || 1900000)));
+  const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(base + 'model/car.glb', e => onload?.(Math.min(1, e.loaded / (e.total || 1323000)) * .8));
   const rig = new THREE.Group(), car = new THREE.Group(); car.add(gltf.scene); car.scale.x = -1; /* right-hand drive */ rig.add(car); scene.add(rig);
   const inner = /^(Trim|Skin|Carpet|Headliner_Dark|Seat|Seat_Cloth|Screens|Screen_Edge|Speaker|Belt|Belt_Red|Pedal)$/, wheels = [], lamps = [];
   const mats = new Map();
@@ -117,6 +118,7 @@ export async function createFilm(canvas, { base = '', mobile, onload }) {
   const eye = new THREE.Vector3(), aim = new THREE.Vector3(), a3 = new THREE.Vector3();
   const show = (p, k) => { p.visible = k > .003; p.material.uniforms.k.value = k; };
 
+  let prep = false;
   const api = {
     renderer, resize, info: () => renderer.info.render,
     setQuality(q) { quality = q; resize(); },
@@ -168,8 +170,10 @@ export async function createFilm(canvas, { base = '', mobile, onload }) {
       // leave room for the words: beside the car on wide screens, below it on phones
       if (small) camera.setViewOffset(W, H, 0, H * (cabinShot ? .10 : .13), W, H); else camera.setViewOffset(W, H, -W * (cabinShot ? .12 : final ? .13 : .17), 0, W, H);
       camera.updateProjectionMatrix();
-      renderer.render(scene, camera);
+      if (!prep) renderer.render(scene, camera);
     },
   };
+  // get both places ready in the background, so nothing freezes while loading or scrolling
+  prep = true; for (const [i, p] of [0, .5].entries()) { api.draw(p, 0); await renderer.compileAsync(scene, camera); onload?.(.9 + i * .1); } prep = false;
   return api;
 }

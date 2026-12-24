@@ -1,16 +1,18 @@
 /* Road dust, bird marks, foam, rinse water and beads, computed on the car itself.
    Every material of the car gets this patch, so one set of numbers washes the whole car. */
-import { Matrix4 } from 'three';
+import { Matrix4, Data3DTexture, RedFormat, LinearFilter, RepeatWrapping } from 'three';
+// The noise is worked out once here and stored in a small 3D picture. Graphics cards read that far faster than they can work it out per pixel.
+const S = 64, cells = new Uint8Array(S * S * S);
+for (let z = 0, i = 0; z < S; z++) for (let y = 0; y < S; y++) for (let x = 0; x < S; x++, i++) { let h = Math.imul(Math.imul(x, 1597334673) ^ Math.imul(y, 3812015801) ^ Math.imul(z, 2798796415), 1597334673); h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13; cells[i] = h >>> 24; }
+const grain = new Data3DTexture(cells, S, S, S); grain.format = RedFormat; grain.minFilter = grain.magFilter = LinearFilter; grain.wrapS = grain.wrapT = grain.wrapR = RepeatWrapping; grain.unpackAlignment = 1; grain.needsUpdate = true;
 export const U = {
+  uGrain: { value: grain },
   uInv: { value: new Matrix4() }, uTime: { value: 0 },
   uDirt: { value: 1 }, uWipe: { value: 3 }, uFoam: { value: 0 }, uWet: { value: 0 }, uIn: { value: 1 },
 };
 const NOISE = `
-uniform float uTime,uDirt,uWipe,uFoam,uWet,uIn; varying vec3 vCar;
-float h3(vec3 p){ uvec3 q=uvec3(ivec3(p))*uvec3(1597334673u,3812015801u,2798796415u); uint h=(q.x^q.y^q.z)*1597334673u; h^=h>>15; h*=2246822519u; h^=h>>13; return float(h>>8)/16777216.; }
-float n3(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
-  return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),
-             mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }
+uniform highp sampler3D uGrain; uniform float uTime,uDirt,uWipe,uFoam,uWet,uIn; varying vec3 vCar;
+float n3(vec3 p){ vec3 i=floor(p),f=p-i; f=f*f*(3.-2.*f); return textureLod(uGrain,(i+f+.5)/64.,0.).r; }
 float fbm(vec3 p){ return n3(p)*.55+n3(p*2.13+7.)*.3+n3(p*4.7+3.)*.15; }
 const mat3 TURN=mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6);
 float lather(vec3 p){ p=TURN*p; return n3(p*13.)*.056+n3(p.yzx*31.+5.)*.021+n3(p.zxy*78.+9.)*.006; }
