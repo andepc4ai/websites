@@ -73,16 +73,27 @@ if (matchMedia('(hover:hover)').matches) addEventListener('pointermove', e => { 
 
 /* ---------- sound, washing by hand, turning the car ---------- */
 const stage = $('.stage'), cur = $('#cur'), snd = $('#snd'), engineBtn = $('#engine'), sound = createSound(), hover = matchMedia('(hover:hover) and (pointer:fine)').matches;
+let want = true, starting = false; try { want = localStorage.getItem('mk-sound') !== 'off'; } catch {}
 let engine = false, kick = 0, rumble = 0, spray = 0, turn = 0, spin = 0, held = false, fresh = 0, washedOnce = false, turnedOnce = false, revved = false, px = 0, py = 0;
-function controls() { snd.hidden = false; snd.setAttribute('aria-pressed', sound.on); $('span', snd).textContent = t(sound.on ? 'sndOn' : 'sndOff'); engineBtn.textContent = t(engine ? 'rev' : 'start'); }
-async function setSound(v) { try { await sound.set(v); } catch (e) { console.warn('Sound not available:', e.message); } controls(); wake(); }
+function controls() { snd.hidden = false; snd.setAttribute('aria-pressed', want); snd.classList.toggle('playing', sound.on); $('span', snd).textContent = t(want ? 'sndOn' : 'sndOff'); engineBtn.textContent = t(engine ? 'rev' : 'start'); }
+async function setSound(v) { want = v; try { localStorage.setItem('mk-sound', v ? 'on' : 'off'); } catch {} controls(); try { await sound.set(v); } catch (e) { console.warn('Sound not available:', e.message); } controls(); wake(); }
 async function startEngine() {
-  if (!engine) { engineBtn.disabled = true; await setSound(true); engineBtn.disabled = false; sound.ignite(); navigator.vibrate?.([50, 60, 50, 60, 320]); setTimeout(() => { engine = true; kick = 1; controls(); wake(); }, sound.on ? 720 : 0); }
+  if (starting) return;
+  if (!engine) { starting = true; engineBtn.disabled = true; await setSound(true); engineBtn.disabled = false; sound.ignite(); navigator.vibrate?.([50, 60, 50, 60, 320]); setTimeout(() => { engine = true; starting = false; kick = 1; controls(); wake(); }, sound.on ? 720 : 0); }
   else { if (!sound.on) await setSound(true); sound.rev(); kick = .8; navigator.vibrate?.(220); }
   wake();
 }
 engineBtn.addEventListener('click', startEngine);
-snd.addEventListener('click', () => { const v = !sound.on; if (v && !engine && place < .2) startEngine(); else { if (v) engine = true; setSound(v); } });
+const soundOn = () => { if (!engine && place < .2) startEngine(); else { engine = true; setSound(true); } };
+snd.addEventListener('click', () => sound.on ? setSound(false) : soundOn());
+// Sound is on by default, but browsers keep a page silent until the visitor's first tap, click or key. So it starts there.
+const FIRST = ['pointerup', 'click', 'keydown'], first = e => {
+  if (sound.on || !want) return FIRST.forEach(k => removeEventListener(k, first, true));
+  if (!F || starting || navigator.userActivation?.isActive === false || e.target.closest?.('#engine,#snd,a')) return;
+  FIRST.forEach(k => removeEventListener(k, first, true)); soundOn();
+};
+FIRST.forEach(k => addEventListener(k, first, true));
+function trySound() { if (!want) return; try { const c = new (window.AudioContext || window.webkitAudioContext)(), ok = c.state === 'running'; c.close(); if (ok) soundOn(); } catch {} } // some browsers allow it straight away
 const mode = () => place < .235 || (place > .425 && place < .685) ? 'wash' : place > .85 ? 'turn' : '';
 const point = e => { const r = canvas.getBoundingClientRect(); px = (e.clientX - r.left) / r.width * 2 - 1; py = 1 - (e.clientY - r.top) / r.height * 2; cur.style.transform = `translate(${e.clientX - r.left}px,${e.clientY - r.top}px)`; };
 let lx = 0;
@@ -111,7 +122,7 @@ words(); wake();
     if (!document.createElement('canvas').getContext('webgl2')) throw new Error('no WebGL2');
     const { createFilm } = await import('./film.js');
     F = await createFilm(canvas, { mobile: innerWidth < 860, onload: k => { $('#pct').textContent = Math.round(clamp(k) * 100) + '%'; } });
-    q = F.quality; F.draw(target, 0, still.matches ? 1 : 0); root.classList.add('ready'); wake(); if (!navigator.connection?.saveData) setTimeout(sound.prefetch, 1200);
+    q = F.quality; F.draw(target, 0, still.matches ? 1 : 0); root.classList.add('ready'); wake(); if (!navigator.connection?.saveData) setTimeout(sound.prefetch, 1200); setTimeout(trySound, 3600);
   } catch (e) { console.warn('3D film not available:', e.message); root.classList.add('flat', 'ready'); }
 })();
 const h=document.querySelector("header"),c=document.querySelector(".concept");const f=()=>h.classList.toggle("stuck",scrollY>c.offsetHeight);addEventListener("scroll",f,{passive:true});f();

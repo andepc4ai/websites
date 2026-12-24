@@ -41,7 +41,7 @@ nav{display:flex;gap:clamp(12px,2vw,28px)}nav a{text-decoration:none;padding:10p
 #cur[data-m=wash]{--s:.8}#cur[data-m=wash].wet{--s:1.15}#cur[data-m=turn]{--s:1.25}#cur[data-m=turn].held{--s:.85}
 #cur span{position:absolute;left:36px;top:-.75em;white-space:nowrap;font-weight:650;text-shadow:0 1px 8px #000,0 0 2px #000}
 #snd.btn{background:linear-gradient(180deg,rgba(70,70,78,.78),rgba(12,12,16,.74) 48%,rgba(30,30,36,.76))}#snd{position:absolute;z-index:4;right:var(--pad);top:88px;gap:9px}#snd i{display:flex;gap:3px;align-items:center;height:16px}#snd i::before,#snd i::after{content:"";width:3px;height:6px;border-radius:2px;background:#fff;box-shadow:6px 0 0 #fff}#snd i{padding-right:6px}#snd i::after{margin-left:6px}
-#snd[aria-pressed=true] i::before{animation:eq .5s ease-in-out infinite alternate}#snd[aria-pressed=true] i::after{animation:eq .37s ease-in-out infinite alternate-reverse}@keyframes eq{to{height:16px}}
+#snd.playing i::before{animation:eq .5s ease-in-out infinite alternate}#snd.playing i::after{animation:eq .37s ease-in-out infinite alternate-reverse}@keyframes eq{to{height:16px}}
 .flat #snd,.flat #engine,.flat .last p{display:none}
 .hint{font-weight:600}.hint::after{content:"";display:inline-block;width:9px;height:9px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 0 4px 12px;animation:nod 1.5s ease-in-out infinite alternate}@keyframes nod{to{transform:translateY(6px) rotate(45deg)}}
 .cmp{display:block;margin-top:1.5em;max-width:430px}.cmp span{display:flex;justify-content:space-between;font-size:1rem}.cmp i{font-style:normal}
