@@ -28,6 +28,9 @@ Everything the salon may change is in `elegant-queens/js/content.js`.
 3. Get Sridevi's agreement to use her name, and the quote from a Google review.
 4. Have a Telugu reader check the Telugu text.
 5. Update the review counts. They were read from Google on 24 December 2026.
-6. Remove the concept line (`data-t="concept"`) and the `noindex` tag in `index.html`.
+6. Replace the model photos with the salon's own, with the customers' permission. Photo addresses are in `content.js` under `PHOTOS`.
+7. Remove the concept line (`data-t="concept"`) and the `noindex` tag in `index.html`.
 
 Fonts are Rozha One, Anek Latin and Anek Telugu, all under the SIL Open Font License.
+
+Photos are from Pexels, free for commercial use: 19672985 (hero, Look me Photography), 30574731 (makeup), 13786772 (jasmine). The Pexels licence does not allow using them to suggest the models endorse the salon, or in a logo.

@@ -1,5 +1,5 @@
 import { createHair } from './hair.js';
-import { SALON, SERVICES, COLOURS, T, pricesConfirmed } from './content.js';
+import { SALON, SERVICES, COLOURS, PHOTOS, SMALL, T, pricesConfirmed } from './content.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -34,6 +34,14 @@ $$('.lang button').forEach(b => b.addEventListener('click', () => {
   try { localStorage.setItem('eq-lang', lang); } catch {}
   applyLang();
 }));
+
+/* ---------- photos: small copy first, then the full one ---------- */
+$$('[data-photo]').forEach(img => {
+  const k = img.dataset.photo, full = new Image();
+  img.src = SMALL[k];
+  full.onload = () => { img.src = PHOTOS[k]; };
+  full.src = PHOTOS[k];
+});
 
 /* ---------- hair studio ---------- */
 const lenName = () => t('lens')[look.len < 0.64 ? 0 : look.len < 0.78 ? 1 : look.len < 0.92 ? 2 : 3];
@@ -131,68 +139,57 @@ function renderOpen() {
 }
 setInterval(renderOpen, 60000);
 
-/* ---------- the film: figure, hair and backdrop follow the scroll ---------- */
-const stage = $('#stage'), canvas = $('#hair'), film = $('#film'), figs = $$('.fig');
+/* ---------- the live hair ---------- */
+const studio = $('#studio'), stage = $('#stage'), canvas = $('#hair'), figs = $$('.fig');
 const phone = () => innerWidth < 860;
-const hair = createHair(canvas, { count: innerWidth < 860 ? 4200 : 8500 });
+const hair = createHair(canvas, { count: innerWidth < 860 ? 4600 : 9000 });
 if (!hair) root.classList.add('no-gl');
-const BLUSH = [243, 166, 184], TURMERIC = [246, 189, 47];
-const cur = { len: 0, wave: .5, blow: 1, base: [...COLOURS[0].base], hi: [...COLOURS[0].hi], push: 0 };
+const cur = { len: look.len, wave: 0, blow: 1, base: [...COLOURS[0].base], hi: [...COLOURS[0].hi], push: 0 };
 const mouse = { x: -9999, y: -9999, on: 0 };
-let geo = {}, visible = true, raf = 0, last = 0, clock = 0, start = 0;
+let geo = {}, visible = false, raf = 0, last = 0, clock = 0;
 
 function layout() {
   const w = stage.clientWidth, h = stage.clientHeight, p = phone();
   const dpr = Math.min(devicePixelRatio || 1, p ? 2 : 1.6);
   // on phones the figure takes exactly the space the words leave free
-  const free = Math.min(...$$('.scene').map(e => Math.min(h, e.offsetHeight) - $('.copy', e).offsetHeight)) - 40;
+  const free = h - $('.copy', studio).offsetHeight - 52;
   stage.style.setProperty('--cut', p ? free + 'px' : 'none');
-  const scale = p ? clamp((free - 50) / 1130, .2, w / 720) : Math.min(h / 1010, w / 1500);
-  const ox = p ? w * .5 - 560 * scale : Math.max(w * .56 - 300 * scale, 470 - 230 * scale);
-  const oy = p ? 62 - 40 * scale : h - 1130 * scale + 60 * scale;
-  geo = { scale, ox, oy, dpr };
+  const scale = p ? clamp((free - 24) / 1120, .2, w / 860) : Math.min(h / 1190, w / 1250);
+  geo = { scale, dpr, ox: w * (p ? .5 : .72) - 500 * scale, oy: (p ? 20 : (h - 1120 * scale) * .5) - 90 * scale };
   canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
-  figs.forEach(f => { f.style.transform = `translate(${ox}px,${oy}px) scale(${scale})`; });
+  figs.forEach(f => { f.style.transform = `translate(${geo.ox}px,${geo.oy}px) scale(${scale})`; });
   kick();
 }
 
 function frame(now) {
   raf = 0;
-  if (!start) start = now;
   const dt = Math.min(.05, (now - last) / 1000 || .016); last = now;
   const still = reduced.matches;
   clock += still ? 0 : dt;
-  const r = film.getBoundingClientRect(), vh = innerHeight;
-  const p = clamp(-r.top / Math.max(1, r.height - vh));
-  const k = ease(clamp((p - .18) / .5));
-  stage.style.backgroundColor = `rgb(${BLUSH.map((c, i) => Math.round(lerp(c, TURMERIC[i], k))).join()})`;
-
-  // opening shot: the hair grows out once
-  const grow = still ? 1 : 1 - Math.pow(1 - clamp((now - start) / 2600), 3);
-  const f = still ? 1 : 1 - Math.exp(-dt * 7);
+  const f = still ? 1 : 1 - Math.exp(-dt * 7), slow = still ? 1 : 1 - Math.exp(-dt * 2.4);
   const c = COLOURS[look.colour];
+  // the hair swings as the scene arrives and falls into place once it is centred
+  const inView = clamp(1.35 - Math.abs(studio.getBoundingClientRect().top) / innerHeight * 1.5);
+  cur.blow = lerp(cur.blow, 1 - ease(inView), slow);
   cur.len = lerp(cur.len, look.len, f); cur.wave = lerp(cur.wave, look.wave, f);
   cur.push = lerp(cur.push, mouse.on, f);
   for (let i = 0; i < 3; i++) { cur.base[i] = lerp(cur.base[i], c.base[i], f); cur.hi[i] = lerp(cur.hi[i], c.hi[i], f); }
-  cur.blow = 1 - k;
-  const len = lerp(cur.len, Math.max(cur.len, .97), cur.blow) * lerp(.12, 1, grow);
   root.style.setProperty('--scalp', `rgb(${cur.base.map(x => Math.round(x * 205)).join()})`);
-  root.style.setProperty('--sway', still ? '0deg' : `${(Math.sin(clock * 1.7) * (2 + cur.blow * 5) + cur.blow * -5).toFixed(2)}deg`);
   hair?.draw({
-    ...cur, len, time: clock, scale: geo.scale * geo.dpr, ox: geo.ox * geo.dpr, oy: geo.oy * geo.dpr,
+    ...cur, time: clock, scale: geo.scale * geo.dpr, ox: geo.ox * geo.dpr, oy: geo.oy * geo.dpr,
     mx: (mouse.x - geo.ox) / geo.scale, my: (mouse.y - geo.oy) / geo.scale,
     width: Math.max(.95, (phone() ? 1.9 : 1.55) * geo.scale * geo.dpr),
   });
   if (visible && !document.hidden && !still) kick();
 }
 function kick() { if (!raf) raf = requestAnimationFrame(frame); }
-new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) { last = 0; kick(); } }).observe(film);
-addEventListener('scroll', kick, { passive: true });
+new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) { last = 0; kick(); } }).observe(studio);
+addEventListener('scroll', () => { if (visible) kick(); }, { passive: true });
 document.addEventListener('visibilitychange', kick);
 reduced.addEventListener('change', kick);
 if (matchMedia('(hover: hover)').matches) {
-  film.addEventListener('pointermove', e => { const b = stage.getBoundingClientRect(); mouse.x = e.clientX - b.left; mouse.y = e.clientY - b.top; mouse.on = 1; });
-  film.addEventListener('pointerleave', () => { mouse.on = 0; });
+  studio.addEventListener('pointermove', e => { const b = stage.getBoundingClientRect(); mouse.x = e.clientX - b.left; mouse.y = e.clientY - b.top; mouse.on = 1; });
+  studio.addEventListener('pointerleave', () => { mouse.on = 0; });
 }
 let lastW = 0;
 addEventListener('resize', () => { layout(); if (innerWidth !== lastW) { lastW = innerWidth; garland(); } });

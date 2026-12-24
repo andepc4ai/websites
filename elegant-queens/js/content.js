@@ -30,6 +30,15 @@ export const SERVICES = [
     ['Occasion makeup', 'వేడుకల మేకప్', 2500, 90] ] },
 ];
 
+/* Free photos from Pexels (commercial use allowed). Swap these for the salon's
+   own photos: any image address works, for example 'photos/bride.jpg'. */
+const px = (id, w) => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=${w}`;
+export const PHOTOS = {
+  hero: px(19672985, 1920), makeup: px(30574731, 1200), jasmine: px(13786772, 900),
+};
+// small copies shown while the full photo loads
+export const SMALL = { hero: 'photos/hero-small.jpg', makeup: 'photos/makeup-small.jpg', jasmine: 'photos/jasmine-small.jpg' };
+
 export const COLOURS = [
   { en: 'Natural black', te: 'సహజ నలుపు', base: [.085,.045,.065], hi: [.56,.36,.42], css: '#1f0f17' },
   { en: 'Deep brown',    te: 'ముదురు గోధుమ', base: [.21,.095,.05],  hi: [.80,.50,.30], css: '#4a2413' },
@@ -40,6 +49,7 @@ export const COLOURS = [
 export const T = {
   en: {
     concept: 'Concept design by Anudeep for the salon to review. Not the official website.',
+    photos: 'Photos show models, not customers of the salon. Photos from Pexels.',
     navPrices: 'Prices', navReviews: 'Reviews', navVisit: 'Visit', book: 'Book on WhatsApp', call: 'Call the salon',
     h1: 'You talk first. Sridevi listens.',
     lead: 'Haircuts, facials, hair spa and makeup on Road No. 7, PJR Enclave, from someone who takes her time with you.',
@@ -69,6 +79,7 @@ export const T = {
   },
   te: {
     concept: 'సెలూన్ పరిశీలన కోసం అనుదీప్ చేసిన నమూనా డిజైన్. ఇది అధికారిక వెబ్‌సైట్ కాదు.',
+    photos: 'ఫోటోల్లో ఉన్నవారు మోడల్స్, సెలూన్ కస్టమర్లు కాదు. ఫోటోలు: Pexels.',
     navPrices: 'ధరలు', navReviews: 'రివ్యూలు', navVisit: 'చిరునామా', book: 'వాట్సాప్‌లో బుక్ చేయండి', call: 'కాల్ చేయండి',
     h1: 'ముందు మీరు చెప్పండి. శ్రీదేవి వింటారు.',
     lead: 'హెయిర్‌కట్, ఫేషియల్, హెయిర్ స్పా, మేకప్. PJR ఎన్‌క్లేవ్, రోడ్ నం. 7లో, మీ కోసం సమయం తీసుకుని ఓపికగా చేస్తారు.',
