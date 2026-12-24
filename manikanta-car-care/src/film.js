@@ -29,7 +29,8 @@ export async function createFilm(canvas, { base = '', mobile, onload }) {
   renderer.debug.checkShaderErrors = false; // checking makes the page wait for the graphics card
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(35, 1, .04, 120);
-  const envs = { yard: envMap(renderer, yardLight), studio: envMap(renderer, studioLight) };
+  const breathe = () => new Promise(r => setTimeout(r)), pm = new THREE.PMREMGenerator(renderer), envs = {};
+  envs.yard = envMap(pm, yardLight); await breathe(); envs.studio = envMap(pm, studioLight); pm.dispose(); await breathe();
   await Promise.all(['600', '500'].map(w => document.fonts?.load?.(w + ' 40px Teko'))).catch(() => {});
   const yard = buildYard(), studio = buildStudio(); scene.add(yard, studio);
   const fog = new THREE.FogExp2(0x8c6446, .036);
@@ -40,7 +41,9 @@ export async function createFilm(canvas, { base = '', mobile, onload }) {
   const plate = () => { const c = document.createElement('canvas'); c.width = 512; c.height = 110; const x = c.getContext('2d'); x.fillStyle = '#f4f3ee'; x.fillRect(0, 0, 512, 110); x.strokeStyle = '#111'; x.lineWidth = 5; x.strokeRect(5, 5, 502, 100); x.fillStyle = '#1d3f9b'; x.fillRect(12, 60, 40, 36); x.fillStyle = '#fff'; x.font = '700 17px sans-serif'; x.textAlign = 'center'; x.fillText('IND', 32, 84); x.fillStyle = '#111'; x.font = '600 88px Teko, sans-serif'; x.fillText('TS 00 MK 0000', 282, 85); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
 
   /* ---- the car ---- */
+  await breathe();
   const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(base + 'model/car.glb', e => onload?.(Math.min(1, e.loaded / (e.total || 1323000)) * .8));
+  await breathe();
   const rig = new THREE.Group(), car = new THREE.Group(); car.add(gltf.scene); car.scale.x = -1; /* right-hand drive */ rig.add(car); scene.add(rig);
   const inner = /^(Trim|Skin|Carpet|Headliner_Dark|Seat|Seat_Cloth|Screens|Screen_Edge|Speaker|Belt|Belt_Red|Pedal)$/, wheels = [], lamps = [];
   const mats = new Map();
@@ -71,8 +74,8 @@ export async function createFilm(canvas, { base = '', mobile, onload }) {
 
   /* ---- what people leave behind ---- */
   rig.updateMatrixWorld(true);
-  const ray = new THREE.Raycaster(), solid = []; car.traverse(o => { if (o.isMesh && inner.test(o.material.name)) solid.push(o); });
-  const land = (x, z, from = 1.12) => { ray.set(new THREE.Vector3(x, from, z), new THREE.Vector3(0, -1, 0)); ray.far = 1.1; const h = ray.intersectObjects(solid, false)[0]; return h ? h.point.y : .3; };
+  // heights where each crumb and wrapper lands on this car's seats, in the order they are placed (measured once with a raycaster)
+  const LAND = [.565,.552,.584,.557,.594,.556,.582,.19,.556,.83,.561,.581,.19,.64,.565,.563,.755,.558,.584,.19,.632,.564,.562,.583,.581,.521,.564,.582,.564,.553,.722,.581,.575,.829,.561,.854,.581,.829,.555,.551,.584,.8,.738,.557,.55,.572,.581,.581,.55,.558,.58,.58,.58,.19,.555,.624,.933,.639,.56,.561,.938,.576,.584,.643,.553,.571,.579,.63,.19,.563,.579,1.002,.953,.19,.19,.574,.579,.577,.561,.19,.574,.58,.594,.845,.19,.838,.579,.856,.553,.19,.71,.577,.963,.561,.19,.591,.771,.574,.543,.19,.597,.576,.944,.563,.559,.618,.89,.579,.551,.554,.622,.583,.574,.894,.558,1.01,.559,.576,.562,.557,.582,.58,.986,.559,.56,1.01,.723,.583,.559,.19,.58,.583,.583,.834,.19,.986,.57,.576,.542,.552,.871,.577,.865,.552,.19,.58,.719,.575,.557,.19,.631,.58,.888,.831,.573,.576,.582,.578,.556,.561,.928,.572,.573,.553,.577,.58,.615,.579,.55,.533,.752,.582,.578,.556,.19,.581,.572,.818,.555,.556,.957,.668,.576,.524,.555,.573,.893,.775,.556,.549,.575,.884,.574,.568,.553,.574,.573,.583,.695,.56,.629,.68,1.005,.554,.19,.575,.941,.766,.556,.554,.573,.581,.574,.553,.551,.583,.582,.581,.553,.19,.571,.573,.712,.56,.19,.575,.982,.583,.556,.552,.963,.581,.58,.517,.19,.58,.817,.575,.564,.559,.574,.58,.58,.19,.19,.849,.584,.576,.555,.19,.976,.579,.746,.555,.555,.623,.566,.569,.562,.19,.583,.574,.581,.562,.19,.638,.952,.766,.561,.19,.661,.582,.557,.564,.552,.614,.582,.679,.548,.553,.653,.806,.674,.19,.19,.619,.576,.681,.557,.547,.573,.831,.58,.557,.19,.574,.57,.579,.549,.19,.801,.576,.755,.557,.515,.581,.58,.578,.563,.564,.579,.572,.788,.562,.561,.585,.575,.974,.19,.556,.668,.62,.584,.19,.19,.581,.577,.547,.554,.548,.577,.583,.584,.19,.563,.917,.578,.561,.558,.19,.852,.969,.605,.541,.571,.58,.775,.584,.555,.559,.898,.99,.582,.19,.562,.58,.616,.705,.525,.19,.787,.575,.575,.562,.547,.568,.794,.581,.554,.19,.573,.583,.547,.553,.19,.571,.672,.572,.19,.558,.811,.632,.583,.19,.547,.57,.579,.866,.558,.19,.575,.58,.574,.564,.557,.574,.574,.967,.552,.19,.582,.994,.572,.551,.562,.575,.58,.571]; let landed = 0; const land = () => LAND[landed++ % LAND.length];
   const mess = new THREE.Group(); rig.add(mess); const items = [];
   const put = (o, x, z, lift, rot = [rnd() * 3, rnd() * 6, rnd() * 3], from) => { o.position.set(x, land(x, z, from) + lift, z); o.rotation.set(...rot); mess.add(o); items.push({ o, p: o.position.clone(), r: o.rotation.clone(), d: rnd() }); };
   const S = (c, r = .8, extra) => new THREE.MeshStandardMaterial({ color: c, roughness: r, side: THREE.DoubleSide, ...extra });

@@ -9,14 +9,14 @@ const canvasTex = (w, h, paint, repeat) => {
 let seed = 5; export const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
 /* light maps with real brightness range, so the paint gets strong highlights */
-export function envMap(renderer, fn) {
+export function envMap(pmrem, fn) {
   const W = 512, H = 256, d = new Float32Array(W * H * 4);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const ph = (x + .5) / W * Math.PI * 2 - Math.PI, th = (.5 - (y + .5) / H) * Math.PI;
     const c = fn(Math.cos(th) * Math.sin(ph), Math.sin(th), Math.cos(th) * Math.cos(ph)); d.set([c[0], c[1], c[2], 1], ((H - 1 - y) * W + x) * 4);
   }
   const t = new THREE.DataTexture(d, W, H, THREE.RGBAFormat, THREE.FloatType); t.mapping = THREE.EquirectangularReflectionMapping; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
-  const p = new THREE.PMREMGenerator(renderer), r = p.fromEquirectangular(t).texture; p.dispose(); t.dispose(); return r;
+  const r = pmrem.fromEquirectangular(t).texture; t.dispose(); return r;
 }
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), sat = x => Math.min(1, Math.max(0, x));
 const SUN = [-.425, .135, -.895];
