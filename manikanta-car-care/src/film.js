@@ -178,5 +178,8 @@ export async function createFilm(canvas, { base = '', mobile, onload }) {
   };
   // get both places ready in the background, so nothing freezes while loading or scrolling
   prep = true; for (const [i, p] of [0, .5].entries()) { api.draw(p, 0); await renderer.compileAsync(scene, camera); onload?.(.9 + i * .1); } prep = false;
+  // draw each place once out of sight, and time it: a slower graphics card starts with fewer pixels instead of a stutter
+  const gl = renderer.getContext(), px = new Uint8Array(4), timed = p => { const a = performance.now(); api.draw(p, 0); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return performance.now() - a; };
+  timed(.5); await breathe(); timed(.17); await breathe(); const ms = Math.min(timed(.17), timed(.17)); api.quality = ms > 60 ? .5 : ms > 36 ? .66 : ms > 24 ? .8 : 1; if (api.quality < 1) api.setQuality(api.quality);
   return api;
 }

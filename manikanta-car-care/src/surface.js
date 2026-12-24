@@ -35,13 +35,14 @@ export function patch(mat, kind) { // kind: 'out' | 'glass' | 'in'
         dust=clamp(uIn*(.26+(N-.42)*1.5+(F-.5)*.6+smoothstep(.7,.3,P.y)*.35),0.,.9);
       ` : `
         float cl=washed(P,N);
+        if(uDirt*(1.-cl)>.001){
         float low=smoothstep(1.1,.2,P.y), flat_=smoothstep(.75,1.4,P.y);
         vec2 w=vec2(P.y-.33,abs(P.z-.02)-1.3); float arch=smoothstep(.82,.33,length(w));
         float run=n3(vec3(P.x*16.,P.y*1.3,P.z*16.))*smoothstep(1.1,.4,P.y);
         dust=clamp(uDirt*(.45+.24*low+.30*arch+.12*flat_+(N-.47)*.85+(F-.5)*.5+(run-.3)*.28+(G-.5)*.12),0.,.97)*(1.-cl);
-        vec2 b1=P.xz-vec2(.30,1.42), b2=P.xz-vec2(-.34,-.1), b3=P.xz-vec2(-.42,1.12);
+        if(P.y>.78){ vec2 b1=P.xz-vec2(.30,1.42), b2=P.xz-vec2(-.34,-.1), b3=P.xz-vec2(-.42,1.12);
         float jag=(n3(P*26.)-.5)*.07;
-        bird=step(.78,P.y)*uDirt*(1.-cl)*(1.-min(1.,smoothstep(.035,.05,length(b1*vec2(1.,.55))+jag)*smoothstep(.028,.04,length(b2*vec2(.6,1.))+jag)*smoothstep(.03,.045,length(b3)+jag)));
+        bird=uDirt*(1.-cl)*(1.-min(1.,smoothstep(.035,.05,length(b1*vec2(1.,.55))+jag)*smoothstep(.028,.04,length(b2*vec2(.6,1.))+jag)*smoothstep(.03,.045,length(b3)+jag))); } }
         foam=smoothstep(.06,.42,uFoam*2.1-(1.5-P.y)*.55+(N-.5)*.9)*(1.-cl);
         wet=max(cl*step(.01,uWet),uWet*.6)*uWet;
       `}
@@ -55,11 +56,11 @@ export function patch(mat, kind) { // kind: 'out' | 'glass' | 'in'
     f = f.replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
       metalnessFactor*=1.-max(max(dust,foam),bird);`);
     f = f.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-      { vec3 q=P*24.; float c=n3(q); vec3 g=vec3(n3(q+vec3(.35,0.,0.))-c,n3(q+vec3(0.,.35,0.))-c,n3(q+vec3(0.,0.,.35))-c);
-        normal=normalize(normal-g*dust*.35);
+      { if(dust>.02){ vec3 q=P*24.; float c=n3(q); vec3 g=vec3(n3(q+vec3(.35,0.,0.))-c,n3(q+vec3(0.,.35,0.))-c,n3(q+vec3(0.,0.,.35))-c);
+        normal=normalize(normal-g*dust*.35); }
         if(foam>.01){ float e=.006,l=lather(P); vec3 a=vec3(lather(P+vec3(e,0.,0.))-l,lather(P+vec3(0.,e,0.))-l,lather(P+vec3(0.,0.,e))-l)/e; normal=normalize(normal-(mat3(viewMatrix)*(transpose(mat3(uInv))*a))*foam*.42); }
-        ${inside ? '' : `vec3 q2=P*62.; float d=smoothstep(.68,.84,n3(q2)); vec3 k=vec3(smoothstep(.68,.84,n3(q2+vec3(.3,0.,0.)))-d,smoothstep(.68,.84,n3(q2+vec3(0.,.3,0.)))-d,smoothstep(.68,.84,n3(q2+vec3(0.,0.,.3)))-d);
-        normal=normalize(normal-k*wet*.26);`} }`);
+        ${inside ? '' : `if(wet>.01){ vec3 q2=P*62.; float d=smoothstep(.68,.84,n3(q2)); vec3 k=vec3(smoothstep(.68,.84,n3(q2+vec3(.3,0.,0.)))-d,smoothstep(.68,.84,n3(q2+vec3(0.,.3,0.)))-d,smoothstep(.68,.84,n3(q2+vec3(0.,0.,.3)))-d);
+        normal=normalize(normal-k*wet*.26); }`} }`);
     f = f.replace('#include <clearcoat_normal_fragment_maps>', `#include <clearcoat_normal_fragment_maps>
       #ifdef USE_CLEARCOAT
         clearcoatNormal=normal;
