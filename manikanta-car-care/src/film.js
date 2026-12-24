@@ -126,14 +126,21 @@ export async function createFilm(canvas, { base = '', mobile, onload }) {
   /* ---- the visitor's own hands: wash by moving over the car, turn it in the studio ---- */
   const live = { engine: 0, kick: 0, turn: 0, spray: 0 }, ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), hit = new THREE.Vector3(), was = new THREE.Vector3(), skin = []; let had = false;
   car.traverse(o => { if (o.isMesh && !inner.test(o.material.name)) skin.push(o); });
+  // a coarse block model of the car's outside, so finding where the water lands takes no time
+  const solid = new Uint8Array(HAND.n[0] * HAND.n[1] * HAND.n[2]), cell = v => { const q = [v.x, v.y, v.z].map((c, i) => Math.floor((c - HAND.min[i]) / HAND.size[i] * HAND.n[i])); return q.some((c, i) => c < 0 || c >= HAND.n[i]) ? -1 : (q[2] * HAND.n[1] + q[1]) * HAND.n[0] + q[0]; };
+  { rig.updateMatrixWorld(true); const inv = rig.matrixWorld.clone().invert(), M4 = new THREE.Matrix4(), T = [0, 1, 2].map(() => new THREE.Vector3()), q = new THREE.Vector3();
+    for (const o of skin) { M4.multiplyMatrices(inv, o.matrixWorld); const P0 = o.geometry.attributes.position, I = o.geometry.index, N = I ? I.count : P0.count;
+      for (let i = 0; i < N; i += 3) { for (let k = 0; k < 3; k++) T[k].fromBufferAttribute(P0, I ? I.getX(i + k) : i + k).applyMatrix4(M4); const n = Math.max(1, Math.min(60, Math.ceil(Math.max(T[0].distanceTo(T[1]), T[1].distanceTo(T[2]), T[0].distanceTo(T[2])) / .035)));
+        for (let a = 0; a <= n; a++) for (let b = 0; a + b <= n; b++) { q.copy(T[0]).multiplyScalar(1 - (a + b) / n).addScaledVector(T[1], a / n).addScaledVector(T[2], b / n); const c = cell(q); if (c >= 0) solid[c] = 1; } } } }
+  const land3 = (o, d, out) => { for (let k = Math.max(0, o.length() - 3); k < o.length() + 3.5; k += .03) { out.copy(o).addScaledVector(d, k); const c = cell(out); if (c >= 0 && solid[c]) return true; } return false; }, ro = new THREE.Vector3(), rd3 = new THREE.Vector3();
   const wipe = (v, r) => { const [X, Y, Z] = HAND.n, g = HAND.size.map((s, i) => s / HAND.n[i]), c = [v.x, v.y, v.z].map((q, i) => (q - HAND.min[i]) / g[i] - .5), e = g.map(q => r / q), d = hand.image.data; const lo = c.map((q, i) => Math.max(1, Math.ceil(q - e[i]))), hi = c.map((q, i) => Math.min(HAND.n[i] - 2, Math.floor(q + e[i])));
     for (let z = lo[2]; z <= hi[2]; z++) for (let y = lo[1]; y <= hi[1]; y++) for (let x = lo[0]; x <= hi[0]; x++) { const q = Math.hypot((x - c[0]) / e[0], (y - c[1]) / e[1], (z - c[2]) / e[2]); if (q < 1) { const i = (z * Y + y) * X + x, a = 255 * Math.min(1, (1 - q) * 1.9); if (a > d[i]) d[i] = a; } } };
   const api = {
     live,
     /* x, y from -1 to 1 on the picture. Returns true when the water lands on the car. */
     wash(x, y, r = .17) {
-      ray.setFromCamera(ndc.set(x, y), camera); const h = ray.intersectObjects(skin, false)[0]; if (!h) { had = false; return false; }
-      P.spray.material.uniforms.v.value.set(h.point.x, h.point.y, h.point.z, 0); hit.copy(h.point); rig.worldToLocal(hit);
+      ray.setFromCamera(ndc.set(x, y), camera); rig.worldToLocal(ro.copy(ray.ray.origin)); rd3.copy(ray.ray.origin).add(ray.ray.direction); rig.worldToLocal(rd3).sub(ro).normalize(); if (!land3(ro, rd3, hit)) { had = false; return false; }
+      rig.localToWorld(a3.copy(hit)); P.spray.material.uniforms.v.value.set(a3.x, a3.y, a3.z, 0);
       const far = had ? hit.distanceTo(was) : 9, n = far < .9 ? Math.min(8, Math.ceil(far / .07)) : 1; for (let i = 1; i <= n; i++) wipe(a3.lerpVectors(was, hit, n === 1 ? 1 : i / n), r);
       was.copy(hit); had = true; hand.needsUpdate = true; return true;
     },
